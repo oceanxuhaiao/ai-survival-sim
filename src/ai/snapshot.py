@@ -1,6 +1,6 @@
 """WorldSnapshot：只读的 AI 视图"""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass
@@ -10,6 +10,12 @@ class WorldSnapshot:
     memory: list
     time: dict
     vision_radius: int
+    # M5 lifecycle (Rule B): 跨生命已知资源位置 — {type: [(x,y), ...]}
+    # 由 StrategyAdjuster.known_resource_positions() 喂入; 缺省时为空
+    known_resources: dict = field(default_factory=dict)
+    # AI 寻路需要:玩家 4 邻居 walkability, 避免撞墙死锁
+    # {dir_name: bool}. 例: {"north": True, "south": False, "east": True, "west": True}
+    walkable_dirs: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return {
@@ -32,4 +38,5 @@ class WorldSnapshot:
             "memory": self.memory,
             "time": self.time,
             "vision_radius": self.vision_radius,
+            "known_resources": self.known_resources,
         }

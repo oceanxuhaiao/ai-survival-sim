@@ -5,6 +5,7 @@ requires-python = ">=3.11"
 dependencies = [
     "pygame>=2.5",
     "requests>=2.31",
+    "mcp>=1.0",
 ]
 
 [project.optional-dependencies]

@@ -21,6 +21,7 @@ from src.config import (
     HUNGER_DECAY, THIRST_DECAY,
     ENERGY_DECAY_REST, ENERGY_DECAY_MOVE,
     HISTORY_SAVE_SIZE,
+    GAME_START_HOUR,
 )
 
 
@@ -45,7 +46,7 @@ class World:
         self._build_default_layout()
         self.entities: list = make_default_world()
         self.player = PlayerState(pos=(PLAYER_START_X, PLAYER_START_Y))
-        self.time = GameTime()
+        self.time = GameTime(total_minutes=GAME_START_HOUR * 60)
         self.tick_count = 0
         self.decision_count = 0
         self.real_elapsed_seconds = 0.0
@@ -250,6 +251,9 @@ class World:
             "params": action.params(),
             "status": status,
             "reason": reason,
+            "hunger": round(self.player.hunger, 1),
+            "thirst": round(self.player.thirst, 1),
+            "energy": round(self.player.energy, 1),
         })
         self.decision_count += 1
 
@@ -257,7 +261,11 @@ class World:
     # snapshot
     # ------------------------------------------------------------------ #
 
-    def snapshot_for_ai(self, vision_radius: int = VISION_RADIUS_DAY) -> WorldSnapshot:
+    def snapshot_for_ai(
+        self,
+        vision_radius: int = VISION_RADIUS_DAY,
+        known_resources: dict | None = None,
+    ) -> WorldSnapshot:
         actual_radius = vision_radius
         if self.time.phase == "night":
             actual_radius = VISION_RADIUS_NIGHT
@@ -267,12 +275,23 @@ class World:
             ex, ey = e.pos
             if abs(ex - px) + abs(ey - py) <= actual_radius:
                 visible.append(deepcopy(e))
+        # 玩家 4 邻居 walkability(让 _decide 知道 immediate 是否被墙阻)
+        # out-of-bounds 视为不可达
+        def _walk(dir_name):
+            dx, dy = _DIR_OFFSETS[dir_name]
+            nx, ny = px + dx, py + dy
+            t = self.get_tile(nx, ny)
+            return t is not None and is_walkable(t)
+        walkable_dirs = {d: _walk(d) for d in _DIR_OFFSETS}
+        # 浅拷贝 caller 的 known_resources: 防 caller 后续修改污染 snapshot
         return WorldSnapshot(
             player=deepcopy(self.player),
             entities=visible,
             memory=list(self.player.memory),
             time=self.time.to_dict(),
             vision_radius=actual_radius,
+            known_resources=dict(known_resources) if known_resources else {},
+            walkable_dirs=walkable_dirs,
         )
 
     # ------------------------------------------------------------------ #

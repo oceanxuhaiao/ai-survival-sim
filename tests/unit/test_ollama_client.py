@@ -24,7 +24,7 @@ def test_ollama_chat_success():
     assert kwargs["json"]["stream"] is False
     assert kwargs["json"]["options"]["temperature"] == 0.7
     assert kwargs["json"]["options"]["num_ctx"] == 2048
-    assert kwargs["timeout"] == 5.0
+    assert kwargs["timeout"] == 60.0
 
 
 def test_ollama_chat_timeout_raises():

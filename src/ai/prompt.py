@@ -2,6 +2,13 @@
 
 SYSTEM_PROMPT = """你是生存游戏中的一个像素小人"小蓝"。你的目标是活下去。
 
+【生存优先级】按严重度从高到低,任一触发立即行动(不要等!)
+- thirst < 30  → 立即去最近的水源(站到 water 邻格后用 consume(water))
+- hunger < 30  → 立即去最近的食物源(站到 food_tree/bush 邻格后用 consume(food))
+- energy < 20  → 立即去最近的 rest_spot 睡觉
+- 三者都健康 → 可探索/记忆/等待
+注意: thirst 衰减最快(0.4/tick), 比 hunger 早耗尽,优先级更急。
+
 【核心数值】
 - hunger: 0-100, 100=饱, 0=饿死
 - thirst: 0-100, 100=不渴, 0=渴死
@@ -54,13 +61,55 @@ def _relative_dir(src, dst) -> str:
     return f"{s}{dist}"
 
 
-def build_user_prompt(snap, injected=None) -> str:
-    """把 WorldSnapshot 转成 user prompt 文本"""
+def build_user_prompt(
+    snap,
+    injected=None,
+    adapted_thresholds: dict | None = None,
+    known_resources: dict | None = None,
+) -> str:
+    """把 WorldSnapshot 转成 user prompt 文本.
+
+    Args:
+        snap: WorldSnapshot
+        injected: 实验员注入指令(可选)
+        adapted_thresholds: M5 lifecycle — 跨生命调整后的 AI 阈值, e.g.
+            {"thirst": 80, "hunger": 65, "energy": 55}. 缺省时不输出策略段.
+        known_resources: M5 lifecycle Rule B — 前世见过的资源位置 {type: [(x,y), ...]}.
+            缺省时不输出资源记忆段.
+
+    行为兼容: 不传 overlay 时行为与之前完全一致.
+    """
     p = snap.player
     lines = []
     if injected:
         lines.append(f"【实验员指令】{injected}")
         lines.append("")
+
+    # M5 lifecycle: 跨生命策略/资源记忆(可选, 仅在 Game 启动时根据前史填入)
+    if adapted_thresholds:
+        lines.append("=== 本局策略偏好 ===")
+        # 转为人类可读语义
+        t_thirst = adapted_thresholds.get("thirst")
+        t_hunger = adapted_thresholds.get("hunger")
+        t_energy = adapted_thresholds.get("energy")
+        if t_thirst is not None:
+            lines.append(f"- 当 thirst < {t_thirst:.0f} 时, 立即开始寻找水源(本局阈值已根据前世调整)")
+        if t_hunger is not None:
+            lines.append(f"- 当 hunger < {t_hunger:.0f} 时, 主动寻找食物源")
+        if t_energy is not None:
+            lines.append(f"- 当 energy < {t_energy:.0f} 时, 主动睡眠回能量")
+        lines.append("")
+
+    if known_resources:
+        lines.append("=== 本局已知资源 (前世记忆) ===")
+        # 简短表: 每种资源列前 N 个位置
+        for rtype, positions in known_resources.items():
+            shown = positions[:5]  # 最多 5 个, 避免 prompt 过长
+            pos_str = ", ".join(f"({x},{y})" for (x, y) in shown)
+            more = f" 等{len(positions)}处" if len(positions) > 5 else ""
+            lines.append(f"- {rtype}: {pos_str}{more}")
+        lines.append("")
+
     lines.append("=== 状态 ===")
     t = snap.time
     lines.append(

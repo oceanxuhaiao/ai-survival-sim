@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "ai-survival-sim": {
+      "command": "python",
+      "args": ["-m", "src.main", "--m5", "--headless"],
+      "cwd": ".",
+      "env": {
+        "SDL_VIDEODRIVER": "dummy",
+        "PYTHONUNBUFFERED": "1"
+      },
+      "description": "AI 生存模拟游戏 M5 自动化入口(Claude Code 调试用)"
+    }
+  }
+}

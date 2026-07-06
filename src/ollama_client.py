@@ -7,7 +7,7 @@ class OllamaClient:
     """轻量封装 Ollama /api/chat + /api/tags"""
 
     def __init__(self, base_url: str = "http://localhost:11434",
-                 model: str = "gemma2:2b", timeout_sec: float = 5.0):
+                 model: str = "gemma2:2b", timeout_sec: float = 60.0):
         self.base_url = base_url
         self.model = model
         self.timeout_sec = timeout_sec

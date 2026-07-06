@@ -147,6 +147,13 @@ class ExperimenterPanel:
         self.small = theme.get_font(12)
         self.buttons = []  # list of (rect, label, callback_name)
         self._build_buttons()
+        # 信息行(选中实体 / 注入指令)的起始 y: 在最底按钮下方 6px
+        # (旧的 self.rect.height - 60 硬编码在 height=200 的面板里会和 N/E/S/W 行重叠)
+        self.info_y = (
+            max(r.y + r.height for r, _, _ in self.buttons) + 6
+            if self.buttons
+            else self.rect.y + 24
+        )
 
     def _build_buttons(self):
         bx = self.rect.x + 8
@@ -200,8 +207,8 @@ class ExperimenterPanel:
             pygame.draw.rect(self.surface, col, rect)
             txt = self.small.render(label, True, theme.COL_TEXT)
             self.surface.blit(txt, (rect.x + 6, rect.y + 4))
-        # 选中实体 / 注入指令提示
-        sel_y = self.rect.y + self.rect.height - 60
+        # 选中实体 / 注入指令提示(放在所有按钮下方,避免重叠)
+        sel_y = self.info_y
         info = f"选中实体: {game_state.selected_entity_id or '(无)'}"
         self.surface.blit(
             self.small.render(info, True, theme.COL_TEXT_DIM), (x, sel_y)

@@ -13,7 +13,7 @@ TILE_SIZE = 24
 
 # 视野
 VISION_RADIUS_DAY = 6
-VISION_RADIUS_NIGHT = 3
+VISION_RADIUS_NIGHT = 6  # 与白天一致,避免夜里完全找不到远处资源
 
 # 时间
 TICKS_PER_SECOND = 30  # 60fps 下每 2 帧一个 tick
@@ -21,15 +21,21 @@ GAME_MINUTES_PER_TICK = 1  # 1 tick = 1 游戏分钟
 SECONDS_PER_GAME_DAY = 48 * 60  # 48 现实分钟 = 1 游戏日
 
 # AI 调度
-AI_DECISION_INTERVAL_SEC = 2.0
+AI_DECISION_INTERVAL_SEC = 2.0  # 异步 AI (Ollama) 节流: 真实秒
+AI_DECISION_INTERVAL_TICKS = 3  # 同步 AI (Fake)  节流: 游戏 tick (= 3 游戏分钟)
 AI_TIMEOUT_SEC = 5.0
 AI_PARSE_FAIL_THRESHOLD = 5  # 连续失败 N 次自动暂停
 
 # 数值衰减（每 tick）
-HUNGER_DECAY = 0.3
-THIRST_DECAY = 0.4
-ENERGY_DECAY_REST = 0.1
-ENERGY_DECAY_MOVE = 0.2
+# 校准到 1 tick=1 游戏分钟,1440 ticks/游戏日
+# 目标: 满值→0 至少 N 游戏日,留缓冲让人有余地
+#   THIRST: 3+ 天 → 100/4320 ≈ 0.023,实际取 0.022 (~3.16 天)
+#   HUNGER: 5+ 天 → 100/7200 ≈ 0.014,实际取 0.013 (~5.34 天)
+#   ENERGY: 3+ 天不睡才死 → 100/4320 ≈ 0.0231; MOVE 时翻倍 0.0463 (~1.5 天)
+HUNGER_DECAY = 0.013
+THIRST_DECAY = 0.022
+ENERGY_DECAY_REST = 100 / 4320  # ~0.02315 (3 天)
+ENERGY_DECAY_MOVE = 200 / 4320  # ~0.04630 (1.5 天不停移动)
 
 # 数值上限
 HUNGER_MAX = 100
@@ -54,6 +60,9 @@ PLAYER_START_Y = 14
 PLAYER_START_HUNGER = 70
 PLAYER_START_THIRST = 70
 PLAYER_START_ENERGY = 100
+
+# 游戏起始时间（小时，0..23）— 默认为 8:00,落在 morning 阶段
+GAME_START_HOUR = 8
 
 # 历史
 HISTORY_BUFFER_SIZE = 200
