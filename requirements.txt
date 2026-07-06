@@ -1,0 +1,4 @@
+pygame>=2.5
+requests>=2.31
+pytest>=7.4
+pytest-mock>=3.12
